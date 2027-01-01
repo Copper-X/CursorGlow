@@ -1,5 +1,16 @@
-# CursorGlow
+<p align="center">
+  <img src="CursorGlow-icon.png" alt="CursorGlow logo" width="112" />
+</p>
 
+<h1 align="center">CursorGlow</h1>
+
+<p align="center">ChatGPT-style cursor with a soft, customizable glow for Windows.</p>
+
+<p align="center">
+  <a href="https://github.com/Copper-X/CursorGlow/releases/latest">Download / 下载最新版本</a>
+</p>
+
+---
 ## Introduction
 
 Turn your Windows mouse cursor into the ChatGPT-style computer-control cursor — a black pointer with a soft blue glow.
