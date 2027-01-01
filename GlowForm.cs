@@ -20,8 +20,6 @@ public static class UiScale
 public class PreviewPanel : Panel
 {
     public int Percent=100;
-    public Color CursorColor=CursorArt.DefaultCursorColor,GlowColor=CursorArt.DefaultGlowColor;
-    public bool ShowGlow=true;
     public PreviewPanel() { DoubleBuffered=true; }
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -30,7 +28,7 @@ public class PreviewPanel : Panel
         float scale=g.DpiX/96f;
         g.TranslateTransform(ClientSize.Width/2f,ClientSize.Height/2f);
         g.ScaleTransform(scale,scale);
-        GlowOverlay.PaintSample(g,0,0,Percent,CursorColor,GlowColor,ShowGlow);
+        GlowOverlay.PaintSample(g,0,0,Percent);
         g.ResetTransform();
         using(Pen border=new Pen(Color.FromArgb(222,227,235)))
             g.DrawRectangle(border,0,0,ClientSize.Width-1,ClientSize.Height-1);
@@ -41,16 +39,13 @@ public class GlowForm : Form
 {
     enum MessageState { Ready, Active, Backup, Restored }
     readonly Label title=new Label(), subtitle=new Label(), languageLabel=new Label(), status=new Label();
-    readonly Label cursorColorLabel=new Label(), glowColorLabel=new Label();
     readonly ComboBox language=new ComboBox();
     readonly CheckBox links=new CheckBox();
-    readonly CheckBox startup=new CheckBox(), glowEnabled=new CheckBox();
+    readonly CheckBox startup=new CheckBox();
     readonly TrackBar size=new TrackBar();
     readonly Label sizeLabel=new Label();
     readonly PreviewPanel preview=new PreviewPanel();
-    readonly Button enable=new Button(), restore=new Button();
-    readonly Button cursorColorButton=new Button(), glowColorButton=new Button(), resetColors=new Button();
-    Color cursorColor=CursorArt.DefaultCursorColor,glowColor=CursorArt.DefaultGlowColor;
+    readonly Button enable=new Button(), restore=new Button(), exit=new Button();
     readonly NotifyIcon tray=new NotifyIcon();
     readonly ToolTip help=new ToolTip();
     readonly ToolStripMenuItem openMenu=new ToolStripMenuItem(), exitMenu=new ToolStripMenuItem();
@@ -102,20 +97,19 @@ public class GlowForm : Form
         AutoScaleMode=AutoScaleMode.None;
         Font=enBody;
         ForeColor=ink;BackColor=Color.FromArgb(250,251,253);
-        ClientSize=new Size(UiScale.Px(600),UiScale.Px(590));
-        MinimumSize=new Size(UiScale.Px(530),UiScale.Px(550));
+        ClientSize=new Size(UiScale.Px(600),UiScale.Px(540));
+        MinimumSize=new Size(UiScale.Px(530),UiScale.Px(480));
         StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.Sizable;
         ShowInTaskbar=true;
 
         TableLayoutPanel root=new TableLayoutPanel();
-        root.Dock=DockStyle.Fill;root.ColumnCount=1;root.RowCount=9;
+        root.Dock=DockStyle.Fill;root.ColumnCount=1;root.RowCount=8;
         root.Padding=UiScale.Pad(24,20,24,20);
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -165,67 +159,19 @@ public class GlowForm : Form
         sizeBox.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         sizeLabel.AutoSize=true;sizeLabel.Margin=Padding.Empty;sizeLabel.ForeColor=ink;
         size.Minimum=50;size.Maximum=150;size.SmallChange=1;size.LargeChange=10;
-        int preferredSize;bool preferredLinks,glowOn;Color preferredCursorColor,preferredGlowColor;
-        StartupSettings.LoadPreferences(out preferredSize,out preferredLinks,
-            out preferredCursorColor,out preferredGlowColor,out glowOn);
-        cursorColor=preferredCursorColor;glowColor=preferredGlowColor;
+        int preferredSize;bool preferredLinks;
+        StartupSettings.LoadPreferences(out preferredSize,out preferredLinks);
         size.Value=CursorSettings.IsApplied ? CursorSettings.AppliedSize : preferredSize;
-        preview.Percent=size.Value;preview.CursorColor=cursorColor;preview.GlowColor=glowColor;
+        preview.Percent=size.Value;
         size.TickStyle=TickStyle.None;size.AutoSize=false;size.Height=UiScale.Px(28);
         size.Dock=DockStyle.Fill;size.Margin=Padding.Empty;
         size.ValueChanged+=delegate { preview.Percent=size.Value;preview.Invalidate();UpdateSizeLabel(); };
         sizeBox.Controls.Add(sizeLabel,0,0);sizeBox.Controls.Add(size,0,1);
         root.Controls.Add(sizeBox,0,3);
 
-        TableLayoutPanel colorBox=new TableLayoutPanel();
-        colorBox.AutoSize=true;colorBox.Dock=DockStyle.Fill;colorBox.ColumnCount=6;colorBox.RowCount=1;
-        colorBox.Margin=UiScale.Pad(0,0,0,10);
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        colorBox.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        foreach(Label label in new Label[]{cursorColorLabel,glowColorLabel})
-        {
-            label.AutoSize=true;label.Anchor=AnchorStyles.Left;label.ForeColor=ink;
-            label.Margin=UiScale.Pad(0,0,8,0);
-        }
-        foreach(Button button in new Button[]{cursorColorButton,glowColorButton})
-        {
-            button.AutoSize=false;button.Size=new Size(UiScale.Px(48),UiScale.Px(28));
-            button.Margin=UiScale.Pad(0,0,8,0);button.FlatStyle=FlatStyle.Flat;
-            button.FlatAppearance.BorderColor=Color.FromArgb(170,180,196);
-        }
-        resetColors.AutoSize=false;resetColors.Size=new Size(UiScale.Px(68),UiScale.Px(28));
-        resetColors.Margin=Padding.Empty;resetColors.FlatStyle=FlatStyle.Flat;
-        resetColors.FlatAppearance.BorderColor=Color.FromArgb(193,204,221);
-        resetColors.BackColor=Color.White;
-        cursorColorButton.Click+=delegate { PickColor(true); };
-        glowColorButton.Click+=delegate { PickColor(false); };
-        resetColors.Click+=delegate {
-            cursorColor=CursorArt.DefaultCursorColor;glowColor=CursorArt.DefaultGlowColor;
-            UpdateColorControls(true);
-        };
-        UpdateColorControls(false);
-        colorBox.Controls.Add(cursorColorLabel,0,0);colorBox.Controls.Add(cursorColorButton,1,0);
-        colorBox.Controls.Add(glowColorLabel,3,0);colorBox.Controls.Add(glowColorButton,4,0);
-        colorBox.Controls.Add(resetColors,5,0);
-        root.Controls.Add(colorBox,0,4);
-
-        TableLayoutPanel checkRow=new TableLayoutPanel();
-        checkRow.AutoSize=true;checkRow.Dock=DockStyle.Fill;checkRow.ColumnCount=3;checkRow.RowCount=1;
-        checkRow.Margin=Padding.Empty;
-        checkRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        checkRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        checkRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         links.AutoSize=true;links.Anchor=AnchorStyles.Left;
         links.Margin=UiScale.Pad(0,0,0,5);
-        glowEnabled.AutoSize=true;glowEnabled.Anchor=AnchorStyles.Left;
-        glowEnabled.Checked=glowOn;glowEnabled.Margin=UiScale.Pad(20,0,0,5);
-        glowEnabled.CheckedChanged+=delegate { UpdateGlowEnabled(); };
-        checkRow.Controls.Add(links,0,0);checkRow.Controls.Add(glowEnabled,1,0);
-        root.Controls.Add(checkRow,0,5);
+        root.Controls.Add(links,0,4);
 
         startup.AutoSize=true;startup.Anchor=AnchorStyles.Left;
         startup.Margin=UiScale.Pad(0,0,0,12);
@@ -234,7 +180,7 @@ public class GlowForm : Form
             if(initializing) return;
             try
             {
-                StartupSettings.SavePreferences(size.Value,links.Checked,cursorColor,glowColor,glowEnabled.Checked);
+                if(startup.Checked) StartupSettings.SavePreferences(size.Value,links.Checked);
                 StartupSettings.SetEnabled(startup.Checked);
             }
             catch(Exception ex)
@@ -244,7 +190,7 @@ public class GlowForm : Form
                     Environment.NewLine+ex.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
             }
         };
-        root.Controls.Add(startup,0,6);
+        root.Controls.Add(startup,0,5);
 
         TableLayoutPanel buttons=new TableLayoutPanel();
         buttons.Dock=DockStyle.Fill;buttons.AutoSize=true;buttons.ColumnCount=2;buttons.RowCount=1;
@@ -265,11 +211,21 @@ public class GlowForm : Form
         restore.BackColor=Color.White;restore.ForeColor=ink;
         restore.Click+=delegate { StopGlow(); };
         buttons.Controls.Add(enable,0,0);buttons.Controls.Add(restore,1,0);
-        root.Controls.Add(buttons,0,7);
+        root.Controls.Add(buttons,0,6);
 
+        TableLayoutPanel footer=new TableLayoutPanel();
+        footer.AutoSize=true;footer.Dock=DockStyle.Fill;footer.ColumnCount=2;footer.RowCount=1;
+        footer.Margin=UiScale.Pad(0,10,0,0);
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         status.AutoSize=true;status.Anchor=AnchorStyles.Left;status.ForeColor=muted;
-        status.Font=enSmall;status.Margin=UiScale.Pad(0,10,0,0);
-        root.Controls.Add(status,0,8);
+        status.Font=enSmall;status.Margin=Padding.Empty;
+        exit.AutoSize=true;exit.MinimumSize=new Size(UiScale.Px(70),UiScale.Px(32));
+        exit.FlatStyle=FlatStyle.Flat;exit.FlatAppearance.BorderColor=Color.FromArgb(193,204,221);
+        exit.BackColor=Color.White;exit.ForeColor=ink;exit.Margin=UiScale.Pad(8,0,0,0);
+        exit.Click+=delegate { ExitUtility(); };
+        footer.Controls.Add(status,0,0);footer.Controls.Add(exit,1,0);
+        root.Controls.Add(footer,0,7);
 
         tray.Icon=Icon ?? SystemIcons.Application;tray.Text="CursorGlow";
         ContextMenuStrip menu=new ContextMenuStrip();
@@ -302,29 +258,22 @@ public class GlowForm : Form
         title.Font=chinese?zhTitle:enTitle;
         languageLabel.Font=chinese?zhSmall:enSmall;
         status.Font=chinese?zhSmall:enSmall;
-        subtitle.Text=T("Custom cursor colors with a soft halo.","自定义光标颜色，搭配柔和的光晕。");
+        subtitle.Text=T("A black pointer with a soft blue halo.","黑色指针，搭配柔和的蓝色光晕。");
         languageLabel.Text=T("Language","语言");
-        cursorColorLabel.Text=T("Cursor color","鼠标颜色");
-        glowColorLabel.Text=T("Glow color","光晕颜色");
-        resetColors.Text=T("Reset","重置");
-        help.SetToolTip(resetColors,T("Restore the default cursor and glow colors.",
-            "恢复默认的黑色光标和蓝色光晕。"));
-        UpdateGlowEnabled();
         links.Text=T("Use glow arrow on links","在链接上使用光晕箭头");
-        glowEnabled.Text=T("Enable glow","开启光晕");
-        help.SetToolTip(glowEnabled,T(
-            "Uncheck to change only the cursor without the halo. Click Apply settings to take effect.",
-            "取消勾选则只更换鼠标样式、不显示光晕。点击“应用设置”后生效。"));
         help.SetToolTip(links,T(
             "Checked shows the glow arrow instead of the Windows hand on links.",
             "勾选后，悬停在链接上会显示光晕箭头，取消勾选则显示 Windows 手形指针。"));
         startup.Text=T("Start with Windows and enable cursor","开机自动启动并启用光标");
         help.SetToolTip(startup,T(
             "Start in the background and enable the cursor when you sign in to Windows.",
-            "登录 Windows 时在后台启动，并按当前设置启用光标。"));
-        enable.Text=CursorSettings.IsApplied ? T("Apply settings","应用设置") : T("Enable cursor","启用光标");
+            "登录 Windows 时在后台启动，并启用光标。"));
+        enable.Text=CursorSettings.IsApplied ? T("Apply size","应用尺寸") : T("Enable cursor","启用光标");
         UpdateSizeLabel();
         restore.Text=T("Restore previous","恢复原光标");
+        exit.Text=T("Exit","退出");
+        help.SetToolTip(exit,T("Exit CursorGlow and restore its cursor settings.",
+            "退出 CursorGlow 并恢复由本程序设置的光标。"));
         openMenu.Text=T("Open CursorGlow","打开 CursorGlow");
         exitMenu.Text=T("Exit CursorGlow","退出 CursorGlow");
         tray.Text=Text;
@@ -336,67 +285,20 @@ public class GlowForm : Form
     {
         sizeLabel.Text=T("Cursor and glow size  ·  ","光标和光晕大小  ·  ")+size.Value+"%  (50–150%)";
     }
-    static string HexColor(Color c)
-    {
-        return String.Format("#{0:X2}{1:X2}{2:X2}",c.R,c.G,c.B);
-    }
-    void PickColor(bool cursor)
-    {
-        using(ColorDialog dialog=new ColorDialog())
-        {
-            dialog.FullOpen=true;dialog.AnyColor=true;
-            dialog.Color=cursor?cursorColor:glowColor;
-            if(dialog.ShowDialog(this)!=DialogResult.OK) return;
-            if(cursor) cursorColor=dialog.Color; else glowColor=dialog.Color;
-            UpdateColorControls(true);
-        }
-    }
-    void UpdateGlowEnabled()
-    {
-        preview.ShowGlow=glowEnabled.Checked;preview.Invalidate();
-        glowColorButton.Enabled=enable.Enabled && glowEnabled.Checked;
-        UpdateStatus();
-        if(!initializing)
-        {
-            try { StartupSettings.SavePreferences(size.Value,links.Checked,cursorColor,glowColor,glowEnabled.Checked); }
-            catch(IOException) { }
-            catch(UnauthorizedAccessException) { }
-        }
-    }
-    void UpdateColorControls(bool save)
-    {
-        cursorColorButton.BackColor=cursorColor;glowColorButton.BackColor=glowColor;
-        preview.CursorColor=cursorColor;preview.GlowColor=glowColor;preview.Invalidate();
-        help.SetToolTip(cursorColorButton,HexColor(cursorColor));
-        help.SetToolTip(glowColorButton,HexColor(glowColor));
-        if(save)
-        {
-            try { StartupSettings.SavePreferences(size.Value,links.Checked,cursorColor,glowColor,glowEnabled.Checked); }
-            catch(IOException) { }
-            catch(UnauthorizedAccessException) { }
-        }
-    }
     void UpdateStatus()
     {
         enable.Enabled=!CursorSettings.HasBackup || CursorSettings.IsApplied;
         links.Enabled=enable.Enabled;
         size.Enabled=enable.Enabled;
-        cursorColorButton.Enabled=enable.Enabled;glowColorButton.Enabled=enable.Enabled && glowEnabled.Checked;
-        resetColors.Enabled=enable.Enabled;
         restore.Enabled=active || CursorSettings.HasBackup;
-        enable.Text=CursorSettings.IsApplied ? T("Apply settings","应用设置") : T("Enable cursor","启用光标");
+        enable.Text=CursorSettings.IsApplied ? T("Apply size","应用尺寸") : T("Enable cursor","启用光标");
         if(message==MessageState.Restored && !active && !CursorSettings.HasBackup)
             status.Text=T("Previous cursor settings restored.","已恢复原来的光标设置。");
         else if(active)
-            status.Text=T("Active. Cursor and halo run while this utility is open.","已启用。程序运行期间会显示光标和光晕。");
+            status.Text=T("Active. The halo runs while this utility is open.","已启用。程序运行期间会显示光晕。");
         else if(CursorSettings.IsApplied && CursorSettings.HasBackup)
-        {
-            if(!glowEnabled.Checked)
-                status.Text=T("Glow is off. Custom cursor only.","光晕已关闭，仅应用自定义光标。");
-            else
-                status.Text=T("A cursor is set. Apply settings to start the halo.",
-                    "已设置光标。点击“应用设置”可开启光晕。");
-        }
+            status.Text=T("A previous cursor is set. Apply size to start the halo.",
+                "检测到已设置的光标。点击应用尺寸即可启动光晕。");
         else if(CursorSettings.HasBackup)
             status.Text=T("A backup is available. Restore it before enabling again.","发现备份。请先恢复原设置，再次启用。");
         else
@@ -406,15 +308,11 @@ public class GlowForm : Form
     {
         try
         {
-            StartupSettings.SavePreferences(size.Value,links.Checked,cursorColor,glowColor,glowEnabled.Checked);
-            CursorSettings.Apply(links.Checked,size.Value,cursorColor);
+            if(startup.Checked) StartupSettings.SavePreferences(size.Value,links.Checked);
+            CursorSettings.Apply(links.Checked,size.Value);active=true;message=MessageState.Active;
             if(overlay!=null) { overlay.Dispose();overlay=null; }
-            active=false;message=MessageState.Active;
-            if(glowEnabled.Checked)
-            {
-                try { overlay=new GlowOverlay(size.Value,glowColor);overlay.Start(true);active=true; }
-                catch { StopGlow();throw; }
-            }
+            try { overlay=new GlowOverlay(size.Value);overlay.Start(true); }
+            catch { StopGlow();throw; }
             tray.Visible=true;UpdateStatus();HideToTray();
         }
         catch(Exception ex)
