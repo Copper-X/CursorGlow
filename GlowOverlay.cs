@@ -9,16 +9,20 @@ public sealed class GlowOverlay : NativeWindow, IDisposable
 {
     static Bitmap sampleHalo;
     static int samplePercent;
+    static Color sampleCursorColor,sampleGlowColor;
     readonly int percent,diameter,radius;
+    readonly Color glowColor;
     readonly double factor;
     readonly Timer timer=new Timer();
     readonly IntPtr textCursor;
     IntPtr dc,bitmap,oldBitmap;
     bool visible;
     int lastX=int.MinValue,lastY=int.MinValue;
-    public GlowOverlay(int percent)
+    public GlowOverlay(int percent) : this(percent,CursorArt.DefaultGlowColor) { }
+    public GlowOverlay(int percent,Color glowColor)
     {
         this.percent=percent;
+        this.glowColor=glowColor;
         textCursor=LoadCursor(IntPtr.Zero,new IntPtr(32513)); // IDC_IBEAM
         factor=CursorArt.ScaleFor(percent);
         diameter=2*(int)Math.Ceiling(112*factor);
@@ -27,7 +31,7 @@ public sealed class GlowOverlay : NativeWindow, IDisposable
 
     // The screenshot's diffuse blue light is separate from its sharp pointer.
     // Store premultiplied alpha so Windows can blend it over any background.
-    static Bitmap CreateHalo(int percent)
+    static Bitmap CreateHalo(int percent,Color glowColor)
     {
         double factor=CursorArt.ScaleFor(percent),sigma=33.53*factor;
         int diameter=2*(int)Math.Ceiling(112*factor),radius=diameter/2;
@@ -44,9 +48,9 @@ public sealed class GlowOverlay : NativeWindow, IDisposable
                 double a=.71*Math.Exp(-(dx*dx+dy*dy)/(2*sigma*sigma));
                 int alpha=(int)Math.Round(a*255);
                 int i=y*data.Stride+x*4;
-                pixels[i]=(byte)alpha;
-                pixels[i+1]=(byte)Math.Round(130*alpha/255.0);
-                pixels[i+2]=(byte)Math.Round(65*alpha/255.0);
+                pixels[i]=(byte)Math.Round(glowColor.B*alpha/255.0);
+                pixels[i+1]=(byte)Math.Round(glowColor.G*alpha/255.0);
+                pixels[i+2]=(byte)Math.Round(glowColor.R*alpha/255.0);
                 pixels[i+3]=(byte)alpha;
             }
             Marshal.Copy(pixels,0,data.Scan0,pixels.Length);
@@ -56,15 +60,27 @@ public sealed class GlowOverlay : NativeWindow, IDisposable
     }
     public static void PaintSample(Graphics g,int centerX,int centerY,int percent)
     {
-        if(sampleHalo==null || samplePercent!=percent)
-        {
-            if(sampleHalo!=null) sampleHalo.Dispose();
-            sampleHalo=CreateHalo(percent);samplePercent=percent;
-        }
+        PaintSample(g,centerX,centerY,percent,CursorArt.DefaultCursorColor,CursorArt.DefaultGlowColor);
+    }
+    public static void PaintSample(Graphics g,int centerX,int centerY,int percent,Color cursorColor,Color glowColor)
+    {
+        PaintSample(g,centerX,centerY,percent,cursorColor,glowColor,true);
+    }
+    public static void PaintSample(Graphics g,int centerX,int centerY,int percent,Color cursorColor,Color glowColor,bool showGlow)
+    {
         double factor=CursorArt.ScaleFor(percent);
-        int radius=sampleHalo.Width/2;
-        g.DrawImageUnscaled(sampleHalo,centerX-radius,centerY-radius);
-        using(Bitmap pointer=CursorArt.Pointer(32,percent))
+        if(showGlow)
+        {
+            if(sampleHalo==null || samplePercent!=percent || sampleCursorColor!=cursorColor || sampleGlowColor!=glowColor)
+            {
+                if(sampleHalo!=null) sampleHalo.Dispose();
+                sampleHalo=CreateHalo(percent,glowColor);samplePercent=percent;
+                sampleCursorColor=cursorColor;sampleGlowColor=glowColor;
+            }
+            int radius=sampleHalo.Width/2;
+            g.DrawImageUnscaled(sampleHalo,centerX-radius,centerY-radius);
+        }
+        using(Bitmap pointer=CursorArt.Pointer(32,percent,cursorColor))
             g.DrawImageUnscaled(pointer,centerX-(int)Math.Round(7*factor)-CursorArt.HotX,
                 centerY-(int)Math.Round(10.5*factor)-CursorArt.HotY);
     }
@@ -121,7 +137,7 @@ public sealed class GlowOverlay : NativeWindow, IDisposable
         bitmap=CreateDIBSection(dc,ref info,0,out bits,IntPtr.Zero,0);
         if(bitmap==IntPtr.Zero) throw new Win32Exception();
         oldBitmap=SelectObject(dc,bitmap);
-        using(Bitmap halo=CreateHalo(percent))
+        using(Bitmap halo=CreateHalo(percent,glowColor))
         {
             BitmapData data=halo.LockBits(new Rectangle(0,0,diameter,diameter),
                 ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);

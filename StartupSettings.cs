@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -66,8 +67,6 @@ public static class StartupSettings
         {
             shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
             shortcut=Invoke(shell,"CreateShortcut",BindingFlags.InvokeMethod,ShortcutPath);
-            if(File.Exists(ShortcutPath) && !Matches(shortcut))
-                throw new IOException("A different Cursor Glow shortcut already exists in the Startup folder.");
             if(enabled)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(ShortcutPath));
@@ -91,14 +90,32 @@ public static class StartupSettings
         }
         finally { Release(shortcut);Release(shell); }
     }
-    public static void SavePreferences(int size,bool links)
+    static string FormatColor(Color color)
+    {
+        return String.Format("#{0:X2}{1:X2}{2:X2}",color.R,color.G,color.B);
+    }
+    static Color ParseColor(string text,Color fallback)
+    {
+        if(String.IsNullOrEmpty(text) || text.Length!=7 || text[0]!='#') return fallback;
+        try
+        {
+            return Color.FromArgb(Convert.ToInt32(text.Substring(1,2),16),
+                Convert.ToInt32(text.Substring(3,2),16),Convert.ToInt32(text.Substring(5,2),16));
+        }
+        catch(FormatException) { return fallback; }
+    }
+    public static void SavePreferences(int size,bool links,Color cursorColor,Color glowColor,bool glowEnabled)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(PreferencePath));
-        File.WriteAllText(PreferencePath,"size="+size+Environment.NewLine+"links="+(links?"1":"0"));
+        File.WriteAllText(PreferencePath,"size="+size+Environment.NewLine+"links="+(links?"1":"0")
+            +Environment.NewLine+"cursor="+FormatColor(cursorColor)
+            +Environment.NewLine+"glow="+FormatColor(glowColor)
+            +Environment.NewLine+"glowEnabled="+(glowEnabled?"1":"0"));
     }
-    public static void LoadPreferences(out int size,out bool links)
+    public static void LoadPreferences(out int size,out bool links,out Color cursorColor,out Color glowColor,out bool glowEnabled)
     {
-        size=100;links=true;
+        size=100;links=true;glowEnabled=true;
+        cursorColor=CursorArt.DefaultCursorColor;glowColor=CursorArt.DefaultGlowColor;
         try
         {
             if(!File.Exists(PreferencePath)) return;
@@ -111,6 +128,10 @@ public static class StartupSettings
                 }
                 if(line=="links=0") links=false;
                 if(line=="links=1") links=true;
+                if(line=="glowEnabled=0") glowEnabled=false;
+                if(line=="glowEnabled=1") glowEnabled=true;
+                if(line.StartsWith("cursor=")) cursorColor=ParseColor(line.Substring(7),cursorColor);
+                if(line.StartsWith("glow=")) glowColor=ParseColor(line.Substring(5),glowColor);
             }
         }
         catch(IOException) { }

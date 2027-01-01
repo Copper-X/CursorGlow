@@ -12,15 +12,21 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("CursorGlow")]
 [assembly: AssemblyProduct("CursorGlow")]
 [assembly: AssemblyDescription("CursorGlow — a Windows cursor and glow utility")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 public static class CursorArt
 {
     public const int HotX=2, HotY=1;
+    public static readonly Color DefaultCursorColor=Color.FromArgb(8,8,8);
+    public static readonly Color DefaultGlowColor=Color.FromArgb(65,130,255);
     // The new 100% is 80% of the previous reference artwork.
     public static double ScaleFor(int percent) { return .8*percent/100.0; }
 
     public static Bitmap Pointer(int size,int percent)
+    {
+        return Pointer(size,percent,DefaultCursorColor);
+    }
+    public static Bitmap Pointer(int size,int percent,Color cursorColor)
     {
         using (Bitmap large=new Bitmap(256,256))
         {
@@ -44,8 +50,10 @@ public static class CursorArt
                     p.AddLine(19.0f,17.1f,26.3f,14.1f);
                     p.AddBezier(26.3f,14.1f,29.0f,13.0f,29.2f,11.7f,26.4f,10.7f);
                     p.CloseFigure();
-                    using (Brush ink=new SolidBrush(Color.FromArgb(8,8,8)))
-                    using (Pen edge=new Pen(Color.White,1.8f))
+                    double luminance=.299*cursorColor.R+.587*cursorColor.G+.114*cursorColor.B;
+                    Color outline=luminance<140 ? Color.White : Color.FromArgb(32,32,32);
+                    using (Brush ink=new SolidBrush(cursorColor))
+                    using (Pen edge=new Pen(outline,1.8f))
                     {
                         edge.LineJoin=LineJoin.Round;
                         g.DrawPath(edge,p);
@@ -67,10 +75,14 @@ public static class CursorArt
 
     public static void WriteCursor(string path,int percent)
     {
+        WriteCursor(path,percent,DefaultCursorColor);
+    }
+    public static void WriteCursor(string path,int percent,Color cursorColor)
+    {
         int[] sizes={32,48,64,96};
         List<byte[]> frames=new List<byte[]>();
         foreach (int size in sizes)
-        using (Bitmap image=Pointer(size,percent))
+        using (Bitmap image=Pointer(size,percent,cursorColor))
         using (MemoryStream buffer=new MemoryStream())
         using (BinaryWriter w=new BinaryWriter(buffer))
         {
@@ -138,7 +150,8 @@ public static class CursorSettings
                     return String.Equals(Path.GetDirectoryName(full),Folder,StringComparison.OrdinalIgnoreCase)
                         && (String.Equals(name,"GlowPointer.cur",StringComparison.OrdinalIgnoreCase)
                         || ((name.StartsWith("GlowPointer-v2-",StringComparison.OrdinalIgnoreCase)
-                            || name.StartsWith("GlowPointer-v3-",StringComparison.OrdinalIgnoreCase))
+                            || name.StartsWith("GlowPointer-v3-",StringComparison.OrdinalIgnoreCase)
+                            || name.StartsWith("GlowPointer-v4-",StringComparison.OrdinalIgnoreCase))
                             && name.EndsWith(".cur",StringComparison.OrdinalIgnoreCase)));
                 }
             }
@@ -155,10 +168,14 @@ public static class CursorSettings
                 {
                     string name=Path.GetFileName(key==null?"":(key.GetValue("Arrow") as string ?? ""));
                     int value;
-                    if(name.StartsWith("GlowPointer-v3-",StringComparison.OrdinalIgnoreCase)
-                        && name.EndsWith(".cur",StringComparison.OrdinalIgnoreCase)
-                        && Int32.TryParse(name.Substring(15,name.Length-19),out value)
-                        && value>=50 && value<=150) return value;
+                    if(name.EndsWith(".cur",StringComparison.OrdinalIgnoreCase) &&
+                        (name.StartsWith("GlowPointer-v3-",StringComparison.OrdinalIgnoreCase)
+                        || name.StartsWith("GlowPointer-v4-",StringComparison.OrdinalIgnoreCase)))
+                    {
+                        int dash=name.IndexOf('-',15);
+                        string digits=dash>15 ? name.Substring(15,dash-15) : name.Substring(15,name.Length-19);
+                        if(Int32.TryParse(digits,out value) && value>=50 && value<=150) return value;
+                    }
                 }
             }
             catch(Exception) { }
@@ -214,11 +231,16 @@ public static class CursorSettings
     }
     public static void Apply(bool links,int percent)
     {
+        Apply(links,percent,CursorArt.DefaultCursorColor);
+    }
+    public static void Apply(bool links,int percent,Color cursorColor)
+    {
         if(HasBackup && !IsApplied)
             throw new IOException("Restore the saved settings before enabling the cursor.");
         Directory.CreateDirectory(Folder);
-        string cursorPath=Path.Combine(Folder,"GlowPointer-v3-"+percent+".cur");
-        if(!File.Exists(cursorPath)) CursorArt.WriteCursor(cursorPath,percent);
+        string cursorPath=Path.Combine(Folder,"GlowPointer-v4-"+percent+"-"
+            +cursorColor.R.ToString("X2")+cursorColor.G.ToString("X2")+cursorColor.B.ToString("X2")+".cur");
+        if(!File.Exists(cursorPath)) CursorArt.WriteCursor(cursorPath,percent, cursorColor);
         using(RegistryKey key=Registry.CurrentUser.OpenSubKey(RegistryPath,true))
         {
             if(key==null) throw new IOException("Could not open Windows cursor settings.");
@@ -235,6 +257,13 @@ public static class CursorSettings
                 }
                 key.SetValue("","",RegistryValueKind.String);
                 Refresh();
+                foreach(string oldFile in Directory.GetFiles(Folder,"GlowPointer-*.cur"))
+                {
+                    if(String.Equals(oldFile,cursorPath,StringComparison.OrdinalIgnoreCase)) continue;
+                    try { File.Delete(oldFile); }
+                    catch(IOException) { }
+                    catch(UnauthorizedAccessException) { }
+                }
             }
             catch
             {
