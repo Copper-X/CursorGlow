@@ -8,8 +8,6 @@ Built with Codex and GPT-6 Luna.
 
 **Use:** run `CursorGlow.exe`, click **Enable cursor**. Restore or exit anytime from the tray icon.
 
-![Preview](preview.png)
-
 ## 介绍
 
 把电脑鼠标换成 ChatGPT 操控电脑时的光标样式——黑色指针加蓝色光晕。
