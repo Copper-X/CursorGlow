@@ -43,3 +43,11 @@ Download **CursorGlow-Setup.exe** from [Releases](https://github.com/Copper-X/Cu
 从 [Releases](https://github.com/Copper-X/CursorGlow/releases/latest) 下载 **CursorGlow-Setup.exe** 并运行。安装界面可选中文或 English，安装位置可自由选择，软件首次打开的默认语言跟随安装时选择的语言。
 
 ![预览](preview.png)
+
+## License
+
+[MIT License](LICENSE)
+
+## 许可证
+
+[MIT 许可证](LICENSE)
