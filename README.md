@@ -6,8 +6,10 @@
 
 <p align="center">ChatGPT-style cursor with a soft, customizable glow for Windows.</p>
 
+<p align="center">仿 ChatGPT 风格的 Windows 光标，搭配柔和、可自定义的光晕。</p>
+
 <p align="center">
-  <a href="https://github.com/Copper-X/CursorGlow/releases/latest">Download latest version</a>
+  <a href="https://github.com/Copper-X/CursorGlow/releases/latest">Download / 下载最新版本</a>
 </p>
 
 ---
@@ -31,14 +33,6 @@ Download **CursorGlow-Setup.exe** from [Releases](https://github.com/Copper-X/Cu
 [MIT License](LICENSE)
 
 ---
-
-<h1 align="center">CursorGlow</h1>
-
-<p align="center">仿 ChatGPT 风格的 Windows 光标，搭配柔和、可自定义的光晕。</p>
-
-<p align="center">
-  <a href="https://github.com/Copper-X/CursorGlow/releases/latest">下载最新版本</a>
-</p>
 
 ## 介绍
 
