@@ -1,28 +1,27 @@
 # CursorGlow
 
-Turn your Windows mouse cursor into a ChatGPT-style cursor — rounded pointer with a soft glow, now with custom colors and optional halo.
+## Introduction
 
-Built with Codex (GPT-6 Luna) and Trae (Kimi K3.2 Flash).
+Turn your Windows mouse cursor into the ChatGPT-style computer-control cursor — a black pointer with a soft blue glow.
 
-## Download
+Built with Codex and GPT-6 Luna.
 
-Download **CursorGlow-Setup.exe** from [Releases](https://github.com/Copper-X/CursorGlow/releases/latest).
+**Use:** run `CursorGlow.exe`, click **Enable cursor**. Restore or exit anytime from the tray icon.
 
-## 介绍与使用
+**New features:** Custom cursor and glow colors, an optional glow halo, and a Windows installer (English/Chinese setup, custom install folder; the app opens in the language chosen during setup).
 
-黑色圆角指针加柔和光晕，支持自定义鼠标颜色、光晕颜色、关闭光晕、尺寸调节和开机自启。
+**Who made what:** Codex (GPT-6 Luna) made the original version (cursor and glow rendering, cursor backup/restore, initial UI and tray, initial startup shortcut, build script, and icons). Trae (Kimi K3.2 Flash) made the new features above, fixed startup toggle conflicts, and built the installer.
 
-下载并运行 `CursorGlow-Setup.exe` 即可安装。安装时可选中文或 English，软件首次打开默认使用安装时选择的语言，安装位置可自由选择。
+## 介绍
 
-使用：打开后调好选项，点 **启用光标 / 应用设置**。左键点托盘图标打开设置；右键托盘图标选 **退出 CursorGlow** 可彻底退出并恢复原光标。
+把电脑鼠标换成 ChatGPT 操控电脑时的光标样式——黑色指针加蓝色光晕。
 
-## 开发分工
+使用 Codex 和 GPT-6 Luna 制作。
 
-- **Codex（GPT-6 Luna）**：初版代码——光标与光晕绘制、光标备份恢复、初始界面与托盘交互、初版开机自启、编译脚本和图标素材。
-- **Trae（Kimi K3.2 Flash）**：后续改动——开机自启修复、鼠标与光晕颜色自定义、可关闭光晕、去掉右下角退出按钮、双语安装包与安装语言默认逻辑、打包发布。
+**用法：** 运行 `CursorGlow.exe`，点击 **启用光标**。随时可通过托盘图标恢复原光标或退出。
+
+**新功能：** 支持自定义鼠标颜色和光晕颜色、可选择关闭光晕，并新增 Windows 安装包（安装界面可选中英文、安装位置可自选，软件默认语言跟随安装时选择的语言）。
+
+**制作分工：** Codex（GPT-6 Luna）完成初版（光标与光晕绘制、原光标备份恢复、初始界面与托盘、初版开机自启、编译脚本和图标）；Trae（Kimi K3.2 Flash）完成上述新功能、开机自启冲突修复和安装包制作。
 
 ![预览](preview.png)
-
-## Build
-
-Run `./Build.ps1` to build `CursorGlow.exe`. To build the installer, install Inno Setup 6 and run `ISCC.exe installer.iss`.
