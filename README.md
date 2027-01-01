@@ -4,7 +4,7 @@ A standalone, customizable version of the ChatGPT-inspired computer-control curs
 
 Built with Codex and GPT-6 Luna.
 
-## English
+## Introduction
 
 A Windows utility based on the supplied screenshot. It combines a small rounded black pointer, a white outline, and a diffuse blue halo.
 
@@ -38,7 +38,7 @@ Run `./Build.ps1` in PowerShell to compile the source using the Windows .NET Fra
 
 The optional `--render-test <folder>` and `--validate <folder>` commands generate a preview and check Windows cursor loading and hidden overlay initialization without applying settings.
 
-## 中文
+## 介绍
 
 将 ChatGPT 操控电脑时的光标样式单独做成 Windows 小工具。你可以在自己的电脑上设置光标大小，使用带蓝色光晕的鼠标指针。
 
