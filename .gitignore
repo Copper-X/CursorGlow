@@ -1,3 +1,4 @@
 *.bak
 CursorGlow-build-*.exe
 __pycache__/
+CursorGlow-Setup.exe
