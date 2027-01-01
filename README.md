@@ -10,8 +10,6 @@ Built with Codex (GPT-6 Luna) and TRAE (Kimi-K3.2-Flash).
 
 Customize the cursor and glow colors. You can also choose not to use the glow.
 
-**Download & Install:** Download `CursorGlow-Setup.exe` from [Releases](https://github.com/Copper-X/CursorGlow/releases/latest) and run it. Choose a language and install folder during setup.
-
 ## 介绍
 
 把电脑鼠标换成 ChatGPT 操控电脑时的光标样式——黑色指针加蓝色光晕。
@@ -22,6 +20,12 @@ Customize the cursor and glow colors. You can also choose not to use the glow.
 
 用户可以自定义更改光标和光晕颜色。可以选择不使用光晕。
 
-**下载与安装：** 从 [Releases](https://github.com/Copper-X/CursorGlow/releases/latest) 下载 `CursorGlow-Setup.exe` 并运行，安装时选择语言和安装位置即可。
+## Download & Install
+
+Download **CursorGlow-Setup.exe** from [Releases](https://github.com/Copper-X/CursorGlow/releases/latest) and run it. Choose English or 中文 and your install folder during setup; the app opens in the language chosen during setup.
+
+## 下载与安装
+
+从 [Releases](https://github.com/Copper-X/CursorGlow/releases/latest) 下载 **CursorGlow-Setup.exe** 并运行。安装界面可选中文或 English，安装位置可自由选择，软件首次打开的默认语言跟随安装时选择的语言。
 
 ![预览](preview.png)
