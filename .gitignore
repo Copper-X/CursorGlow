@@ -1,0 +1,3 @@
+*.bak
+CursorGlow-build-*.exe
+__pycache__/
